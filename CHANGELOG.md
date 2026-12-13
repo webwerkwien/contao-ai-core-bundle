@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The project adheres to 
 
 This file was reconstructed from the git history on 2026-08-13, so entries before that date describe what the tags contain rather than what was written at release time.
 
+## v1.18.3 - 2026-12-13
+
+Works with the same versions as v1.18.2.
+
+### Fixed
+
+- `contao:search:query` answered a raw database error on an installation without the search
+  tables. Contao 5.3.55 and 5.7.18 no longer declare them when search indexing is disabled, so
+  `contao:migrate --with-deletes` removes them. The command now says that there is no search
+  index and names `contao:content:find` for finding elements by their text.
+
 ## v1.18.2 - 2026-11-20
 
 Works with the same versions as v1.18.1.

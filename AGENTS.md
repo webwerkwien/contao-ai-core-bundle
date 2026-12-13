@@ -1359,8 +1359,9 @@ entry, and Consho's write commands stored the shell user in `tl_version`.
 The search index is not a way to elements: `contao:search:query` answers pages, and a page
 with `noindex` is not in the index (Contao's SearchIndexListener and the crawler skip it;
 from Contao 5.7 a page can be set to be indexed anyway). On a staging or demo site
-it is empty. `contao:content:find` searches the text columns of `tl_content` (`headline`,
-`text`, `html`) and answers each element with article, page, root and language — what a
+it is empty, and with search indexing disabled the tables can be missing altogether, which
+the command answers as an error that says so. `contao:content:find` searches the text
+columns of `tl_content` (`headline`, `text`, `html`) and answers each element with article, page, root and language — what a
 caller needs to change the right one, and the right language. Since v1.11.0 each hit also
 names the linked versions of its page and article, and the answer lists the roots when
 there are several (see "Language versions" above). Keep it read-only and
