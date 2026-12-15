@@ -56,7 +56,7 @@ class ThemeCloner extends AbstractDcaCloner
 
         $source = $this->fetchSourceRow('tl_theme', $sourceId);
 
-        ['accepted' => $accepted, 'ignored' => $ignored] = $this->partitionModifications($modifications, ['name']);
+        ['accepted' => $accepted, 'ignored' => $ignored] = $this->partitionModifications($modifications, ['name'], 'tl_theme');
 
         // `tl_theme.name` is `unique` in the DCA: a second "(Kopie)" would be refused by the
         // back end on the next save. A name the caller chose is refused here if it is taken;

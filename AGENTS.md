@@ -153,6 +153,35 @@ refuse in the same place and are described elsewhere: `refuseInvalidFileTreeValu
 > database the only thing to object. On a text column nothing objects at all:
 > `--set start=2026-10-01` on a news entry would have been stored as that string.
 
+## Values are encoded as the back-end form encodes them (v1.19.0)
+
+`convertFields()` ends with `InputEncoding::encodeFields()`: every value is stored the way
+`Widget::getPost()` would have stored it, on Contao 5 with `Input::encodeInput()` and the mode
+the widget derives (`useRawRequestData` → as given; `preserveTags` and the option widgets →
+`encodeNone`; `allowHtml`, implied by `rte` tinyMCE / `ace|html` → `sanitizeHtml`;
+`decodeEntities` → `encodeLessThanSign`; else `encodeAll`), insert tags not encoded. On Contao 6
+only `allowHtml` fields are filtered, everything else stays raw — that version encodes on
+output. Serialized arrays (inputUnit, lists) are encoded entry by entry.
+
+Why: Contao 5 prints text fields raw in back-end lists and legacy templates, relying on the
+encoding at input. A news headline written with `<img onerror=…>` before v1.19.0 was live
+markup in the news archive list.
+
+Rules that follow from it:
+
+- **Plain text is decoded before it is encoded** (`html_entity_decode`), so a value read back
+  in its stored form and written again stays the same. Rich text and preserved values are not
+  decoded.
+- **`refuseEncodedLengthViolations()`** measures the encoded value against `maxlength` (or the
+  column's length), as `Widget::validator()` does on Contao 5. Lists are left to the widget check.
+- **`refuseTakenUniqueValues()`** checks the raw and the encoded form: back-end records hold the
+  encoded one, records written before v1.19.0 the raw one.
+- **`sanitized`** in the answer names the tags and attributes the HTML filter removed, per field.
+  Line breaks and quotes the filter normalises are not reported.
+- **Paths past `convertFields()`** encode on their own: `contao:file:meta` (meta values and
+  direct columns) and the cloners (`partitionModifications()` takes the table). A new write path
+  that does not use `convertFields()` has to do the same.
+
 ## Event dates are derived, as in the back end (v0.28.0)
 
 An event stores its days (`startDate`, `endDate`) and the moments the front end works

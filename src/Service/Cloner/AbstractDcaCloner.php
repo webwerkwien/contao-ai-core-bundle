@@ -116,7 +116,7 @@ abstract class AbstractDcaCloner implements EntityClonerInterface
         $nameField = $this->nameField();
         $source    = $this->fetchSourceRow($table, $sourceId);
 
-        ['accepted' => $accepted, 'ignored' => $ignored] = $this->partitionModifications($modifications, [$nameField]);
+        ['accepted' => $accepted, 'ignored' => $ignored] = $this->partitionModifications($modifications, [$nameField], $table);
 
         // A name the caller gives may not be empty: the back end refuses one
         // (`mandatory`), and a clone writes past the form. Without one, the source's

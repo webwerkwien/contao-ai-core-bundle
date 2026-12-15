@@ -2,6 +2,9 @@
 
 namespace Webwerkwien\ContaoAiCoreBundle\Service\Cloner;
 
+use Contao\Controller;
+use Webwerkwien\ContaoAiCoreBundle\Service\Dca\InputEncoding;
+
 /**
  * Shared handling of the `--modifications` whitelist.
  *
@@ -23,12 +26,16 @@ trait FiltersModifications
      * Split the caller's overrides into the ones this cloner accepts and the
      * names of the ones it refuses.
      *
+     * The accepted values come back as the back end form would store them in
+     * `$table` (InputEncoding): a clone writes them straight into the copy, past
+     * convertFields(), so a title with markup would otherwise be stored as given.
+     *
      * @param array<string, scalar|null> $modifications
      * @param list<string>               $allowed
      *
      * @return array{accepted: array<string, scalar|null>, ignored: list<string>}
      */
-    protected function partitionModifications(array $modifications, array $allowed): array
+    protected function partitionModifications(array $modifications, array $allowed, string $table): array
     {
         $accepted = [];
         $ignored  = [];
@@ -39,6 +46,14 @@ trait FiltersModifications
             } else {
                 $ignored[] = (string) $key;
             }
+        }
+
+        if ([] !== $accepted) {
+            if (!isset($GLOBALS['TL_DCA'][$table]['fields'])) {
+                Controller::loadDataContainer($table);
+            }
+
+            $accepted = (new InputEncoding())->encodeFields($table, $accepted);
         }
 
         return ['accepted' => $accepted, 'ignored' => $ignored];

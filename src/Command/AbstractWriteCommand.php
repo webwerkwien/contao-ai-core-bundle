@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 use Webwerkwien\ContaoAiCoreBundle\Service\Dca\ContaoAlias;
+use Webwerkwien\ContaoAiCoreBundle\Service\Dca\InputEncoding;
 use Webwerkwien\ContaoAiCoreBundle\Service\Dca\OptionsResolver;
 use Webwerkwien\ContaoAiCoreBundle\Service\Dca\RecordDataContainer;
 use Webwerkwien\ContaoAiCoreBundle\Service\Dca\StructuredFields;
@@ -130,6 +131,22 @@ abstract class AbstractWriteCommand extends Command
             . 'and would read as "record not found".',
             static::class,
         ));
+    }
+
+    private ?InputEncoding $inputEncoding = null;
+
+    /**
+     * For a test that has to decide the Contao major version; the command reads
+     * the installed one otherwise.
+     */
+    public function setInputEncoding(InputEncoding $inputEncoding): void
+    {
+        $this->inputEncoding = $inputEncoding;
+    }
+
+    protected function inputEncoding(): InputEncoding
+    {
+        return $this->inputEncoding ??= new InputEncoding();
     }
 
     protected function configure(): void
@@ -464,6 +481,13 @@ abstract class AbstractWriteCommand extends Command
         // Last on purpose: the three above leave empty values alone, and this
         // one turns them into something that is no longer the empty string.
         $fields = $this->convertEmptyValues($table, $fields);
+
+        // As the back end form stores them, before the save_callbacks see them —
+        // where Widget::getPost() encodes. See InputEncoding. One place on
+        // purpose: the length check and the `sanitized` report belong to it.
+        $encoded = $this->inputEncoding()->encodeFields($table, $fields);
+        $this->refuseEncodedLengthViolations($table, $fields, $encoded);
+        $fields = $encoded;
 
         if (null === $this->dcaCallbacks) {
             return $fields;
@@ -1063,7 +1087,12 @@ abstract class AbstractWriteCommand extends Command
                 continue;
             }
 
-            if (!$this->uniqueValueIsFree($table, (string) $name, $value, $excludeId)) {
+            // Records saved in the back end hold the encoded form (Contao 5), records
+            // written here before v1.19.0 the raw one: free only if neither is taken.
+            $stored = $this->inputEncoding()->encodeValueOf($table, (string) $name, $value);
+
+            if (!$this->uniqueValueIsFree($table, (string) $name, $value, $excludeId)
+                || ($stored !== $value && \is_scalar($stored) && !$this->uniqueValueIsFree($table, (string) $name, $stored, $excludeId))) {
                 $taken[] = \sprintf('%s=%s', $name, (string) $value);
             }
         }
@@ -1309,6 +1338,65 @@ abstract class AbstractWriteCommand extends Command
             'Rejected by the DCA rule for %s: %s. Nothing was written. These are the limits '
             . 'the back end\'s widget applies to the field (eval.maxlength, minlength, minval, '
             . 'maxval, nospace).',
+            $table,
+            implode('; ', $offenders),
+        ));
+    }
+
+    /**
+     * Refuse a value that only the encoding pushes over `maxlength`.
+     *
+     * On Contao 5, `Widget::validator()` measures the submitted value, which is
+     * already encoded: `(` counts as five characters. refuseWidgetLimitViolations()
+     * measures the raw value; this measures what will be stored, as the back end
+     * does — and a `varchar(255)` would otherwise cut the text off or refuse it on
+     * a strict server. The value half of an inputUnit counts; lists are left to the
+     * widget check, as there.
+     *
+     * @param array<string, mixed> $before the values before InputEncoding
+     * @param array<string, mixed> $after  the values as they will be stored
+     *
+     * @throws \InvalidArgumentException listing every value that is too long once encoded
+     */
+    protected function refuseEncodedLengthViolations(string $table, array $before, array $after): void
+    {
+        $dca       = $GLOBALS['TL_DCA'][$table]['fields'] ?? [];
+        $offenders = [];
+
+        foreach ($after as $field => $value) {
+            if (!\is_string($value) || ($before[$field] ?? null) === $value || !\is_array($dca[$field] ?? null)) {
+                continue;
+            }
+
+            $def   = $dca[$field];
+            $limit = (int) ($def['eval']['maxlength'] ?? 0) ?: $this->sqlLengthLimit($def);
+
+            if ($limit <= 0) {
+                continue;
+            }
+
+            if ('inputUnit' === ($def['inputType'] ?? null)) {
+                $pair  = @unserialize($value, ['allowed_classes' => false]);
+                $value = \is_array($pair) ? (string) ($pair['value'] ?? '') : '';
+            } elseif (StructuredFields::storesArray($def) || !empty($def['eval']['multiple'])) {
+                continue;
+            }
+
+            $length = mb_strlen(trim($value));
+
+            if ($length > $limit) {
+                $offenders[] = \sprintf('%s has %d characters once encoded, %d allowed', $field, $length, $limit);
+            }
+        }
+
+        if ([] === $offenders) {
+            return;
+        }
+
+        throw new \InvalidArgumentException(\sprintf(
+            'Too long for %s: %s. Nothing was written. Contao stores the characters # < > ( ) \\ = " \' '
+            . 'as entities (e.g. "(" as "&#40;", five characters), and the back end measures the '
+            . 'stored form the same way. Shorten the text or use fewer of these characters.',
             $table,
             implode('; ', $offenders),
         ));
@@ -3182,6 +3270,12 @@ abstract class AbstractWriteCommand extends Command
         // A hint, not a refusal — what Contao's back end shows under the alias field.
         if ([] !== $this->routeConflicts) {
             $data['routeConflicts'] = $this->routeConflicts;
+        }
+
+        // Contao's HTML filter removes disallowed tags and attributes without a word;
+        // said here, so a caller knows the stored text differs from what it sent.
+        if ([] !== ($sanitized = $this->inputEncoding()->drainSanitized())) {
+            $data['sanitized'] = $sanitized;
         }
 
         $this->logSuccess($data);

@@ -129,6 +129,7 @@ class PageCloner implements EntityClonerInterface
         ['accepted' => $filteredMods, 'ignored' => $ignoredMods] = $this->partitionModifications(
             $modifications,
             $isRoot ? [...self::ALLOWED_PAGE_MODIFICATIONS, ...self::ROOT_PAGE_MODIFICATIONS] : self::ALLOWED_PAGE_MODIFICATIONS,
+            'tl_page',
         );
 
         foreach ([...self::FLAG_PAGE_MODIFICATIONS, 'fallback'] as $flag) {

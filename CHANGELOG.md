@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The project adheres to 
 
 This file was reconstructed from the git history on 2026-08-13, so entries before that date describe what the tags contain rather than what was written at release time.
 
+## v1.19.0 - 2026-12-15
+
+Works with the same versions as v1.18.3.
+
+### Security
+
+- Text written through the write commands is now stored the way Contao's back-end form stores
+  it. Before, a value was stored as given: on Contao 5, markup in a plain text field (a news
+  headline, an event title, an FAQ question, an article title) was printed as HTML in the
+  back-end lists, and rich text was not run through Contao's HTML filter. Now, per field and
+  as its widget does: plain text has `# < > ( ) \ = " '` encoded as entities, fields with
+  `decodeEntities` only `<`, rich text (`allowHtml`, `rte` tinyMCE or `ace|html`) goes through
+  the HTML filter with the configured allowed tags and attributes, and `preserveTags`, option
+  fields, `useRawRequestData`, passwords and `fileTree` fields are stored as given. Insert tags
+  stay usable. On Contao 6, which encodes on output, only rich text is filtered. This covers all
+  write commands, `contao:file:meta` and the names and titles given to a clone. Records already
+  stored are not changed.
+
+### Changed
+
+- A plain text value is decoded before it is encoded, so a value read back in its stored form
+  (`A &#40;B&#41;`) and written again is stored unchanged.
+- The answer names what the HTML filter removed: `"sanitized": {"text": ["script", "onclick"]}`.
+- A value that only the entities make longer than `maxlength` (or the column) is refused, as the
+  back end refuses it.
+- An `eval.unique` value counts as taken when either its given or its encoded form is stored.
+
 ## v1.18.3 - 2026-12-13
 
 Works with the same versions as v1.18.2.

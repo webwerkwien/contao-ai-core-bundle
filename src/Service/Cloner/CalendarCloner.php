@@ -57,6 +57,7 @@ class CalendarCloner implements EntityClonerInterface
         ['accepted' => $filteredMods, 'ignored' => $ignoredMods] = $this->partitionModifications(
             $modifications,
             self::ALLOWED_CALENDAR_MODIFICATIONS,
+            'tl_calendar',
         );
 
         $authorId = $this->resolveAuthorId($operator);

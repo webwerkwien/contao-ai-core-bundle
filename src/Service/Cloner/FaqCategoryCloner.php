@@ -61,6 +61,7 @@ class FaqCategoryCloner implements EntityClonerInterface
         ['accepted' => $filteredMods, 'ignored' => $ignoredMods] = $this->partitionModifications(
             $modifications,
             self::ALLOWED_CATEGORY_MODIFICATIONS,
+            'tl_faq_category',
         );
 
         $authorId = $this->resolveAuthorId($operator);

@@ -32,7 +32,7 @@ class FiltersModificationsTest extends TestCase
              */
             public function partition(array $modifications, array $allowed): array
             {
-                return $this->partitionModifications($modifications, $allowed);
+                return $this->partitionModifications($modifications, $allowed, 'tl_test');
             }
 
             public function flag(mixed $value): string
@@ -40,6 +40,33 @@ class FiltersModificationsTest extends TestCase
                 return $this->normaliseFlag($value);
             }
         };
+    }
+
+    protected function setUp(): void
+    {
+        $GLOBALS['TL_DCA']['tl_test']['fields'] = [
+            'title'     => ['inputType' => 'text'],
+            'pageTitle' => ['inputType' => 'text'],
+            'published' => ['inputType' => 'checkbox'],
+        ];
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TL_DCA']['tl_test']);
+    }
+
+    /**
+     * A clone writes its overrides straight into the copy, so they are stored
+     * the way the back end form stores them (Contao 5: encoded, see
+     * InputEncoding). The dev dependencies install Contao 5.
+     */
+    public function testAcceptedValuesAreEncodedLikeTheBackEndForm(): void
+    {
+        $result = $this->subject()->partition(['title' => '<img src=x onerror=alert(1)>', 'published' => '1'], ['title', 'published']);
+
+        $this->assertSame('&#60;img src&#61;x onerror&#61;alert&#40;1&#41;&#62;', $result['accepted']['title']);
+        $this->assertSame('1', $result['accepted']['published']);
     }
 
     public function testNamesTheKeysItRefuses(): void

@@ -267,6 +267,29 @@ lives in a JSON column (`jsonData`). It is written and read like any field —
 `--set playerCaption=…`, and `content read` shows `playerCaption`, not the JSON column. The
 column's other values are kept, as in the back end.
 
+### Values are stored as the back-end form stores them (v1.19.0)
+
+Contao 5 encodes what an editor submits before it saves it, and its output relies on that:
+back-end lists and the legacy `.html5` templates print text fields as stored. A write now
+does the same, field by field, as the field's widget would:
+
+| field | stored |
+|---|---|
+| plain text (`title`, `headline`, `name`, …) | `# < > ( ) \ = " '` as entities (`(` → `&#40;`) |
+| `decodeEntities` (URLs, e-mail addresses, descriptions) | only `<` as `&#60;` |
+| rich text (`rte` tinyMCE, `allowHtml`: `text`, `teaser`, `html`, …) | through Contao's HTML filter with the configured allowed tags and attributes |
+| `preserveTags`, select and checkbox options (`code`, `head`, `type`, …) | as given, line breaks normalised |
+| `useRawRequestData`, passwords, `fileTree`, binary columns (`unfilteredHtml`, …) | as given |
+
+Insert tags stay usable, as in the back end. Plain text is decoded before it is encoded, so a
+value read back and written again is not encoded twice. What the HTML filter removed is named
+in the answer: `"sanitized": {"text": ["script", "onclick"]}`. A value that only the entities
+make too long for `maxlength` or its column is refused, as the back end refuses it.
+
+Contao 6 stores plain text as given and encodes it on output; there only rich text goes
+through the filter, as in its back-end form. The same applies to `contao:file:meta` and to the
+names and titles given to a clone.
+
 ## Writing from your own extension (v1.4.0 – v1.6.0)
 
 An extension that ships its own `#[AiContract]` commands can write through this bundle's

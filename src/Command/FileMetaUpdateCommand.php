@@ -2,6 +2,7 @@
 
 namespace Webwerkwien\ContaoAiCoreBundle\Command;
 
+use Contao\Controller;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Monolog\ContaoContext;
 use Contao\FilesModel;
@@ -73,6 +74,22 @@ class FileMetaUpdateCommand extends AbstractWriteCommand
         }
 
         $updated = [];
+
+        // As the back end form stores them (InputEncoding): this path does not
+        // pass convertFields(). Only the values given here — the other
+        // languages are stored already. On Contao 5 the metaWizard filters them
+        // like rich text (`allowHtml`).
+        if (!isset($GLOBALS['TL_DCA'][FilesModel::getTable()]['fields'])) {
+            Controller::loadDataContainer(FilesModel::getTable());
+        }
+        $encodedMeta = $this->inputEncoding()->encodeFields(FilesModel::getTable(), [
+            'meta' => array_intersect_key($fields, array_flip(self::META_FIELDS)),
+        ])['meta'];
+        $fields = array_merge(
+            $fields,
+            $encodedMeta,
+            $this->inputEncoding()->encodeFields(FilesModel::getTable(), array_intersect_key($fields, array_flip(self::DIRECT_FIELDS))),
+        );
 
         foreach ($fields as $key => $value) {
             if (in_array($key, self::META_FIELDS, true)) {

@@ -67,6 +67,7 @@ class NewsArchiveCloner implements EntityClonerInterface
         ['accepted' => $filteredMods, 'ignored' => $ignoredMods] = $this->partitionModifications(
             $modifications,
             self::ALLOWED_ARCHIVE_MODIFICATIONS,
+            'tl_news_archive',
         );
 
         $authorId = $this->resolveAuthorId($operator);
