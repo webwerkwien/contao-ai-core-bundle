@@ -319,14 +319,27 @@ final class InputEncoding
      * bracket, is encoded again right after.
      *
      * Rich text and preserved values are not decoded: entities are part of HTML.
+     *
+     * ⚠️ **Encoded braces stay encoded.** Contao's front end stores `{{` from a form
+     * as `&#123;&#123;` so it never runs as an insert tag. Decoded here, a value a
+     * visitor entered would turn into a live insert tag once written back.
      */
     private static function encode(string $value, InputEncodingMode $mode): string
     {
-        if (InputEncodingMode::encodeAll === $mode || InputEncodingMode::encodeLessThanSign === $mode) {
-            $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (InputEncodingMode::encodeAll !== $mode && InputEncodingMode::encodeLessThanSign !== $mode) {
+            return Input::encodeInput($value, $mode, false);
         }
 
-        return Input::encodeInput($value, $mode, false);
+        $parts = preg_split('/(&(?:#0*12[35]|#x0*7[bd]|[lr]brace|[lr]cub);)/i', $value, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out   = '';
+
+        foreach (false === $parts ? [$value] : $parts as $i => $part) {
+            $out .= 1 === $i % 2
+                ? (preg_match('/^&(?:#0*123|#x0*7b|lbrace|lcub);$/i', $part) ? '&#123;' : '&#125;')
+                : Input::encodeInput(html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $mode, false);
+        }
+
+        return $out;
     }
 
     /**

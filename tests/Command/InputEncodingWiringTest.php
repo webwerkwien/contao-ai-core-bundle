@@ -4,6 +4,7 @@ namespace Webwerkwien\ContaoAiCoreBundle\Tests\Command;
 
 use Contao\CoreBundle\Framework\ContaoFramework;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Webwerkwien\ContaoAiCoreBundle\Command\ImageSizeUpdateCommand;
 use Webwerkwien\ContaoAiCoreBundle\Service\Dca\InputEncoding;
 
@@ -139,5 +140,23 @@ class InputEncodingWiringTest extends TestCase
             '/function convertFields\(.*?->encodeFields\(\$table, \$fields\).*?\n    }\n/s',
             $source,
         );
+    }
+
+    /**
+     * A command is a service: in the chat and in contao:ai:apply one instance
+     * serves several runs. A run that failed after encoding must not hand its
+     * `sanitized` report to the next one.
+     */
+    public function testEachRunStartsWithoutAnEarlierSanitizedReport(): void
+    {
+        $encoding = new InputEncoding(true);
+        (new \ReflectionProperty($encoding, 'sanitized'))->setValue($encoding, ['text' => ['script']]);
+
+        $subject = new ImageSizeUpdateCommand($this->createMock(ContaoFramework::class));
+        $subject->setInputEncoding($encoding);
+
+        (new CommandTester($subject))->execute([]);
+
+        $this->assertSame([], $encoding->drainSanitized());
     }
 }

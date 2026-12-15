@@ -171,7 +171,10 @@ Rules that follow from it:
 
 - **Plain text is decoded before it is encoded** (`html_entity_decode`), so a value read back
   in its stored form and written again stays the same. Rich text and preserved values are not
-  decoded.
+  decoded. **Encoded braces stay encoded** (`&#123;`, `&lbrace;`, … → `&#123;`): the front end
+  stores `{{` from a form that way, and decoding it would make a visitor's text an insert tag.
+- **`sanitized` is reset at the start of every run** (`execute()`), like the other reports: a
+  command instance serves several runs in the chat and in `contao:ai:apply`.
 - **`refuseEncodedLengthViolations()`** measures the encoded value against `maxlength` (or the
   column's length), as `Widget::validator()` does on Contao 5. Lists are left to the widget check.
 - **`refuseTakenUniqueValues()`** checks the raw and the encoded form: back-end records hold the

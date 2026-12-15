@@ -25,7 +25,8 @@ Works with the same versions as v1.18.3.
 ### Changed
 
 - A plain text value is decoded before it is encoded, so a value read back in its stored form
-  (`A &#40;B&#41;`) and written again is stored unchanged.
+  (`A &#40;B&#41;`) and written again is stored unchanged. Encoded braces (`&#123;`) stay
+  encoded, so text a visitor entered in a front-end form does not become an insert tag.
 - The answer names what the HTML filter removed: `"sanitized": {"text": ["script", "onclick"]}`.
 - A value that only the entities make longer than `maxlength` (or the column) is refused, as the
   back end refuses it.

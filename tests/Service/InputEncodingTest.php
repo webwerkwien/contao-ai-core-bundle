@@ -199,6 +199,23 @@ class InputEncodingTest extends TestCase
         $this->assertSame($once, $twice);
     }
 
+    /**
+     * Contao's front end stores `{{` from a form as `&#123;&#123;`; decoded, a
+     * visitor's text would become a live insert tag once written back.
+     */
+    public function testEncodedBracesStayEncoded(): void
+    {
+        $encoding = new InputEncoding(true);
+        $result   = $encoding->encodeFields('tl_test', [
+            'title' => '&#123;&#123;env::host&#125;&#125; (x) &lbrace;&#x7B;',
+            'url'   => '&#123;&#123;a&#125;&#125;',
+        ]);
+
+        $this->assertSame('&#123;&#123;env::host&#125;&#125; &#40;x&#41; &#123;&#123;', $result['title']);
+        $this->assertSame('&#123;&#123;a&#125;&#125;', $result['url']);
+        $this->assertSame($result['title'], $encoding->encodeFields('tl_test', ['title' => $result['title']])['title']);
+    }
+
     public function testEncodedMarkupIsEncodedAfterDecoding(): void
     {
         $result = (new InputEncoding(true))->encodeFields('tl_test', [

@@ -180,6 +180,7 @@ abstract class AbstractWriteCommand extends Command
         $this->earlierVersions    = [];
         $this->aliasWarning       = null;
         $this->routeConflicts     = [];
+        $this->inputEncoding()->drainSanitized();
         $this->forgetEarlierReports();
 
         $fields = $this->parseSetOptions($input->getOption('set'));

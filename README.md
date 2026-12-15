@@ -282,7 +282,7 @@ does the same, field by field, as the field's widget would:
 | `useRawRequestData`, passwords, `fileTree`, binary columns (`unfilteredHtml`, …) | as given |
 
 Insert tags stay usable, as in the back end. Plain text is decoded before it is encoded, so a
-value read back and written again is not encoded twice. What the HTML filter removed is named
+value read back and written again is not encoded twice; encoded braces (`&#123;`) stay encoded. What the HTML filter removed is named
 in the answer: `"sanitized": {"text": ["script", "onclick"]}`. A value that only the entities
 make too long for `maxlength` or its column is refused, as the back end refuses it.
 
