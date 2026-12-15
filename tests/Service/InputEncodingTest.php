@@ -214,6 +214,9 @@ class InputEncodingTest extends TestCase
         $this->assertSame('&#123;&#123;env::host&#125;&#125; &#40;x&#41; &#123;&#123;', $result['title']);
         $this->assertSame('&#123;&#123;a&#125;&#125;', $result['url']);
         $this->assertSame($result['title'], $encoding->encodeFields('tl_test', ['title' => $result['title']])['title']);
+
+        // Without the semicolon PHP decodes nothing, so no brace can appear either.
+        $this->assertSame('&&#35;123&&#35;x7b', $encoding->encodeFields('tl_test', ['title' => '&#123&#x7b'])['title']);
     }
 
     public function testEncodedMarkupIsEncodedAfterDecoding(): void
