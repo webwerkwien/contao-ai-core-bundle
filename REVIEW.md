@@ -28,9 +28,8 @@ else is a nit.
 Specifically Important, because each has happened:
 
 - A new command that depends on an optional Contao bundle and whose **filename
-  does not match the existing exclusion pattern** — see "Things that go wrong here" in
-  `AGENTS.md`. Check
-  the pattern, not the intent.
+  does not match the existing exclusion pattern** — `PluginCommandRegistrationTest` pins
+  the rule. Check the pattern, not the intent.
 - A command that calls the writer without `$this->framework->initialize()`.
 - A write that goes around the record writer, so no `tl_version` entry is
   produced.
@@ -44,7 +43,7 @@ At most five nits per review; summarise the rest as a count.
 
 ## Do not report
 
-- Style and naming, unless it contradicts a convention in `AGENTS.md`.
+- Style and naming, unless it contradicts a rule in `CONTRIBUTING.md`.
 - Anything `composer ci` already enforces — it is green, so a finding it would
   have caught means the command was not run, and *that* is the finding.
 - The `ignoreErrors` entries in `phpstan.neon.dist`. Each carries its reason;
